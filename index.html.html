@@ -1,0 +1,309 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Smart Water Distribution System for Two Garden Zones</title>
+<style>
+:root{--bg:#eef2e4;--pn:#fbfaf3;--tx:#1f2a1c;--mu:#5d6b57;--ac:#2f7d32;--bd:#d3d6c0;--wa:#c62828;--ch:#e6ead6;color-scheme:light dark}
+@media(prefers-color-scheme:dark){:root{--bg:#10160e;--pn:#1b251a;--tx:#e8efe0;--mu:#9fb095;--ac:#6fcf73;--bd:#33402f;--wa:#ff7b7b;--ch:#243222}}
+*{box-sizing:border-box}html,body{margin:0;height:100%;background:var(--bg);color:var(--tx);font:14px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow:hidden}
+#c{position:fixed;inset:0;width:100%;height:100%;touch-action:none;display:block}
+header{position:absolute;top:0;left:0;right:0;padding:calc(6px + env(safe-area-inset-top,0px)) 12px 6px;background:var(--pn);border-bottom:1px solid var(--bd);z-index:5}
+h1{font-size:16px;margin:0;color:var(--ac)}header small{color:var(--mu);font-size:11px}
+#panel{position:absolute;left:8px;top:64px;bottom:8px;width:360px;background:var(--pn);border:1px solid var(--bd);border-radius:12px;z-index:4;display:flex;flex-direction:column;overflow:hidden}
+#tabs{display:flex;overflow-x:auto;border-bottom:1px solid var(--bd);flex:none}
+#tabs button{flex:1;background:none;border:0;padding:9px 8px;color:var(--mu);cursor:pointer;white-space:nowrap;font:inherit;border-bottom:3px solid transparent}
+#tabs button.on{color:var(--ac);border-color:var(--ac);font-weight:600}
+#body{overflow:auto;padding:10px;flex:1;-webkit-overflow-scrolling:touch}
+.tab{display:none}.tab.on{display:block}
+button.b,select{background:var(--ch);color:var(--tx);border:1px solid var(--bd);border-radius:8px;padding:6px 10px;font:inherit;cursor:pointer}
+button.b.on{background:var(--ac);color:#fff}.row{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0;align-items:center}
+.card{border:1px solid var(--bd);border-radius:10px;padding:9px;margin:8px 0;background:var(--ch)}
+.card h3{margin:0 0 4px;font-size:14px;display:flex;justify-content:space-between}
+.bar{height:10px;background:var(--bd);border-radius:6px;overflow:hidden}.bar i{display:block;height:100%;background:#2e9bd6;width:0}
+.bd{padding:1px 8px;border-radius:10px;font-size:11px;color:#fff;background:#78816f}.bd.on{background:#1e88e5}
+label.s{display:flex;gap:6px;align-items:center;font-size:12px;color:var(--mu)}label.s input{flex:1}label.s b{width:34px;text-align:right;color:var(--tx)}
+.wr{color:var(--wa);font-weight:600;margin:6px 0}#ser{background:#0c120b;color:#8ff59a;font:11px/1.4 ui-monospace,Consolas,monospace;height:150px;overflow:auto;padding:6px;border-radius:8px;white-space:pre-wrap}
+pre.code{background:#0c120b;color:#d8f3d0;font:11px/1.4 ui-monospace,Consolas,monospace;padding:8px;border-radius:8px;overflow:auto;max-height:55vh}
+table{border-collapse:collapse;width:100%;font-size:12px}td,th{border-bottom:1px solid var(--bd);padding:4px;text-align:left}tr.w{cursor:pointer}tr.w:hover,tr.sel{background:var(--ch)}
+.dot{display:inline-block;width:10px;height:10px;border-radius:50%;border:1px solid #888}
+ol.ps li{padding:3px 6px;border-radius:6px}ol.ps li.on{background:var(--ac);color:#fff}
+#cams{position:absolute;top:64px;right:8px;display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end;z-index:3}
+#tip{position:fixed;pointer-events:none;background:var(--pn);color:var(--tx);border:1px solid var(--ac);border-radius:8px;padding:7px 9px;max-width:260px;font-size:12px;z-index:9;display:none;box-shadow:0 4px 14px #0004}
+#ld{position:fixed;inset:0;background:var(--bg);display:flex;align-items:center;justify-content:center;z-index:20;color:var(--ac);font-weight:600}
+#hd{display:none}
+@media(max-width:760px){#panel{left:0;right:0;width:auto;top:auto;bottom:0;height:46vh;border-radius:14px 14px 0 0;padding-bottom:env(safe-area-inset-bottom,0px)}
+#panel.min{height:44px}#hd{display:block;text-align:center;background:none;border:0;color:var(--mu);padding:6px;font:inherit}#cams{top:calc(60px + env(safe-area-inset-top,0px));left:8px;justify-content:flex-start}h1{font-size:13px}}
+</style></head><body>
+<div id="ld">Loading 3D simulation…</div>
+<canvas id="c"></canvas>
+<header><h1>Smart Water Distribution System for Two Garden Zones</h1><small>Yuvraj Rajbongshi, Varzil Kashyap, Pragyan Deka, Sagar Das</small></header>
+<div id="cams"></div><div id="tip"></div>
+<div id="panel"><button id="hd">▾ Panel</button><div id="tabs"></div><div id="body"></div></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+"use strict";
+const $=s=>document.querySelector(s),T=THREE,clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
+const SK=`const int SENSOR_A = A0;
+const int SENSOR_B = A1;
+const int RELAY_A = 7;   // IN1 -> Pump 1 -> Zone A
+const int RELAY_B = 8;   // IN2 -> Pump 2 -> Zone B
+
+// Raw readings: ~1000 = dry, ~300 = wet (calibrate for your sensor)
+const int DRY_RAW = 1000;
+const int WET_RAW = 300;
+
+int ON_BELOW_A = 40,  OFF_ABOVE_A = 65;   // percent
+int ON_BELOW_B = 20,  OFF_ABOVE_B = 40;
+
+bool pumpA = false, pumpB = false;
+
+int readPercent(int pin) {
+  int raw = analogRead(pin);
+  return constrain(map(raw, DRY_RAW, WET_RAW, 0, 100), 0, 100);
+}
+
+void setup() {
+  Serial.begin(9600);
+  pinMode(RELAY_A, OUTPUT);
+  pinMode(RELAY_B, OUTPUT);
+  digitalWrite(RELAY_A, HIGH);  // HIGH = relay OFF on active-low modules
+  digitalWrite(RELAY_B, HIGH);
+}
+
+void loop() {
+  int a = readPercent(SENSOR_A);
+  int b = readPercent(SENSOR_B);
+
+  if (!pumpA && a < ON_BELOW_A)  pumpA = true;
+  if (pumpA  && a >= OFF_ABOVE_A) pumpA = false;
+  if (!pumpB && b < ON_BELOW_B)  pumpB = true;
+  if (pumpB  && b >= OFF_ABOVE_B) pumpB = false;
+
+  digitalWrite(RELAY_A, pumpA ? LOW : HIGH);
+  digitalWrite(RELAY_B, pumpB ? LOW : HIGH);
+
+  Serial.print("Zone A: "); Serial.print(a); Serial.print("% Pump ");
+  Serial.print(pumpA ? "ON" : "OFF");
+  Serial.print(" | Zone B: "); Serial.print(b); Serial.print("% Pump ");
+  Serial.println(pumpB ? "ON" : "OFF");
+  delay(1000);
+}`;
+/* ================= SCENE ================= */
+const cv=$('#c'),ren=new T.WebGLRenderer({canvas:cv,antialias:true});
+ren.shadowMap.enabled=true;ren.setPixelRatio(Math.min(devicePixelRatio||1,2));
+const scene=new T.Scene(),cam=new T.PerspectiveCamera(45,1,.1,100),dk=matchMedia('(prefers-color-scheme:dark)');
+const setBg=()=>scene.background=new T.Color(dk.matches?0x10160e:0xdfe8d2);setBg();dk.addEventListener&&dk.addEventListener('change',setBg);
+scene.add(new T.HemisphereLight(0xffffff,0x6b5b45,.85));
+const sun=new T.DirectionalLight(0xffffff,.9);sun.position.set(6,12,8);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);
+Object.assign(sun.shadow.camera,{left:-10,right:10,top:8,bottom:-8,near:1,far:30});scene.add(sun);
+const mat=(c,o={})=>new T.MeshStandardMaterial(Object.assign({color:c,roughness:.55,metalness:.1},o));
+const B=(w,h,d)=>new T.BoxGeometry(w,h,d),C=(r,h,s=16)=>new T.CylinderGeometry(r,r,h,s);
+{const t=new T.Mesh(B(16,.4,10.4),mat(0x8d6e4f));t.position.y=-.2;t.receiveShadow=true;scene.add(t);
+const gr=new T.GridHelper(16,32,0x000000,0x000000);gr.material.transparent=true;gr.material.opacity=.12;gr.position.y=.01;scene.add(gr);}
+/* ================= MODELS ================= */
+const P={},labs=[],comp={},INFO={};
+const mk=(n,t,d,c)=>{const g=new T.Group();g.userData.info={t,d,c};scene.add(g);comp[n]=g;return g};
+const add=(g,geo,c,x,y,z,o)=>{const m=new T.Mesh(geo,mat(c,o));m.position.set(x,y,z);m.castShadow=true;g.add(m);return m};
+function lab(g,t,x,y,z,s){const cn=document.createElement('canvas');cn.width=256;cn.height=64;const k=cn.getContext('2d');let f=44;
+ do{k.font='bold '+f+'px sans-serif';f-=2}while(k.measureText(t).width>236&&f>10);
+ k.fillStyle='rgba(0,0,0,.62)';k.fillRect(0,0,256,64);k.fillStyle='#fff';k.textAlign='center';k.textBaseline='middle';k.fillText(t,128,34);
+ const sp=new T.Sprite(new T.SpriteMaterial({map:new T.CanvasTexture(cn),depthTest:false,transparent:true}));
+ sp.scale.set(s*4,s,1);sp.position.set(x,y,z);sp.renderOrder=10;sp.raycast=()=>{};g.add(sp);labs.push(sp)}
+function pin(g,k,x,y,z,t,i=0,c=0xd4af37){add(g,B(.08,.2,.08),c,x,y-.1,z);P[k]=new T.Vector3(x,y,z);lab(g,t,x,y+.2+.17*(i%4),z,.15)}
+// Arduino UNO
+{const g=mk('ard','Arduino UNO','The brain of the system: reads both soil sensors, compares with thresholds and drives the relay inputs.','A0←Sensor 1 AO, A1←Sensor 2 AO, D7→Relay IN1, D8→Relay IN2, 5V→sensors + relay VCC, GND common. Powered by USB (or 9 V on barrel jack).');
+ const x=-4.4,z=-2;add(g,B(2.9,.12,1.9),0x1565c0,x,.16,z);add(g,B(.7,.45,.55),0xb0bec5,x-1.25,.4,z-.45);add(g,B(.55,.4,.55),0x111111,x-1.25,.38,z+.5);
+ add(g,B(1,.1,.3),0x111111,x,.27,z);add(g,B(.2,.14,1.8),0x111111,x+1.3,.29,z);add(g,C(.08,.06),0xe53935,x-.3,.25,z+.6);
+ ['5V','GND','A0','A1','D7','D8'].forEach((n,i)=>pin(g,'ARD_'+n,x+1.3,.46,z-.75+i*.3,n,i));
+ lab(g,'Arduino UNO',x-.3,1.0,z-.2,.22);lab(g,'USB-B',x-1.25,.95,z-.45,.13);lab(g,'Barrel jack',x-1.25,.8,z+.5,.13);}
+// Relay
+const leds=[],relB=[];
+{const g=mk('rel','5V Relay Module (2-channel)','Electronic switch: lets the low-power Arduino signal switch the pump supply ON/OFF.','VCC/GND←Arduino 5V/GND (logic only), IN1←D7, IN2←D8. COM←Ext 5V(+); NO→Pump (+); NC unused.');
+ const x=-.3,z=-2;add(g,B(3,.1,1.6),0x1b5e20,x,.15,z);
+ [-.7,.7].forEach((o,i)=>{relB.push(add(g,B(.9,.6,.7),0x1e88e5,x+o,.5,z-.15));add(g,B(.9,.36,.3),0x2e9e3e,x+o,.38,z+.58);
+  leds.push(add(g,new T.SphereGeometry(.07,10,8),0xff1111,x+o,.27,z+.3,{emissive:0x000000}));
+  ['COM','NO','NC'].forEach((n,j)=>pin(g,'C'+(i+1)+'_'+n,x+o-.3+j*.3,.6,z+.58,'CH'+(i+1)+' '+n,j,0x9e9e9e));
+  lab(g,'CH'+(i+1),x+o,1.1,z-.15,.13)});
+ add(g,B(.2,.14,1.2),0x111111,x-1.35,.24,z);['VCC','GND','IN1','IN2'].forEach((n,i)=>pin(g,'REL_'+n,x-1.35,.41,z-.45+i*.3,n,i));
+ lab(g,'Relay Module',x,1.5,z-.3,.22);lab(g,'NC - unused',x+.1,.75,z+.95,.13);}
+// External 5V supply
+{const g=mk('psu','5V External Power Supply','Powers the pumps separately. Never power a pump from the Arduino 5V pin.','(+)→Relay CH1 COM & CH2 COM; (-)→Pump 1 (-), Pump 2 (-) and Arduino GND (common ground).');
+ add(g,B(1.6,.7,1),0x37474f,4.4,.35,-2);add(g,B(1.62,.1,1.02),0xfdd835,4.4,.5,-2);
+ pin(g,'EXT_P',4.05,.75,-2,'+5V',0,0xe53935);pin(g,'EXT_N',4.75,.75,-2,'GND (-)',1,0x212121);lab(g,'5V External Supply',4.4,1.5,-2,.2);}
+// Tank, pumps, diodes
+const pm=[],pg=[];let water;
+{const g=mk('tank','Water Reservoir','Holds the water; both pumps sit submerged in it.','Pump 1 and Pump 2 are submerged here; level drops while pumps run.');
+ add(g,B(2.5,.08,1.8),0x546e7a,0,.04,2.4);
+ const gl=add(g,B(2.4,1.3,1.7),0x81d4fa,0,.69,2.4,{transparent:true,opacity:.2,depthWrite:false});gl.raycast=()=>{};
+ const wg=B(2.3,1.1,1.6);wg.translate(0,.55,0);water=add(g,wg,0x29b6f6,0,.08,2.4,{transparent:true,opacity:.45,depthWrite:false});water.raycast=()=>{};
+ lab(g,'Water tank',0,1.6,2.4,.2);}
+[-.6,.6].forEach((px,i)=>{const g=mk('p'+i,'DC Submersible Pump '+(i+1),'Moves water from the tank through the tubing to Zone '+'AB'[i]+'.','(+)←Relay CH'+(i+1)+' NO, (-)→External 5V (-). Check pump current vs relay contact rating.');
+ pm.push(add(g,C(.22,.5),0x37474f,px,.33,2.4,{emissive:0x000000}));add(g,C(.05,.15),0x90a4ae,px,.65,2.25);
+ pin(g,'P'+(i+1)+'_P',px-.1,.6,2.5,'P'+(i+1)+' +',0,0xe53935);pin(g,'P'+(i+1)+'_N',px+.1,.6,2.5,'P'+(i+1)+' -',1,0x212121);pg.push(g)});
+[-.6,.6].forEach((px,i)=>{const g=mk('d'+i,'1N4007 Flyback Diode '+(i+1)+' (optional)','Added safety part: absorbs the voltage spike when the pump motor switches off, protecting the relay contacts.','Cathode (striped) → Pump '+(i+1)+' (+); Anode → Pump '+(i+1)+' (-).');
+ const d=add(g,C(.07,.4,10),0x111111,px,.12,3.8);d.rotation.z=Math.PI/2;add(g,C(.075,.06,10),0xcfd8dc,px-.1,.12,3.8).rotation.z=Math.PI/2;
+ pin(g,'D'+(i+1)+'_K',px-.28,.3,3.8,'K',0,0xcfd8dc);pin(g,'D'+(i+1)+'_A',px+.28,.3,3.8,'A',1,0xcfd8dc);lab(g,'1N4007 (added safety part)',px,.85,3.8,.12)});
+// Beds, plants, sensors
+const Z=[0,1].map(i=>({n:'AB'[i],on:[40,20][i],off:[65,40][i],m:[48,30][i],pump:false,pin:1,en:false,run:false,raw:0,pct:0,def:[[40,65,48],[20,40,30]][i]}));
+const plants=[],soils=[],sensG=[];const dryC=new T.Color(0xb59a62),wetC=new T.Color(0x35261a);
+[0,1].forEach(i=>{const bx=[-4.4,4.4][i];const g=mk('bed'+i,'Garden Bed – Zone '+'AB'[i]+(i?' (cactus / succulents)':' (vegetables)'),i?'Needs less water: pump ON below 20%, OFF at 40% (default).':'Needs more water: pump ON below 40%, OFF at 65% (default).','Watered by Pump '+(i+1)+' through blue tubing; monitored by Sensor '+(i+1)+'.');
+ add(g,B(3.1,.5,2.3),0x6d4c41,bx,.25,2.4);const s=add(g,B(2.8,.08,2),0x6b5030,bx,.5,2.4);s.material=mat(0xb59a62,{roughness:1});soils.push(s.material);
+ [[-1.1,.6],[0,.7],[1.1,.5],[1,-.5],[-.2,.3]].forEach(([dx,dz])=>{const p=new T.Group();p.position.set(bx+dx,.54,2.4+dz);
+  if(i){const m=mat(0x558b2f);[[C(.12,.45),0,.22],[C(.06,.25),.17,.35]].forEach(([ge,ox,oy])=>{const q=new T.Mesh(ge,m);q.position.set(ox,oy,0);q.castShadow=true;p.add(q)});}
+  else{const m=mat(0x2e9e3e);const st=new T.Mesh(C(.03,.45,6),m);st.position.y=.22;p.add(st);[[0,.5,0],[.15,.4,0],[-.15,.38,.05]].forEach(([a,b,c])=>{const q=new T.Mesh(new T.SphereGeometry(.17,8,6),m);q.scale.y=.5;q.position.set(a,b,c);q.castShadow=true;p.add(q)})}
+  g.add(p);plants.push({p,z:i})});
+ const sg=mk('s'+i,'Soil Moisture Sensor '+(i+1),'Measures soil moisture and sends an analog signal to the Arduino.','VCC→Arduino 5V, GND→Arduino GND, AO→Arduino '+['A0','A1'][i]+' (Zone '+'AB'[i]+' soil).');
+ const sx=[-4.9,4.0][i];add(sg,B(.8,.08,.5),0x263238,sx,1.1,2);[-.15,.15].forEach(o=>add(sg,B(.12,.8,.04),0xd7ccc8,sx+o,.7,2));
+ ['VCC','GND','AO'].forEach((n,j)=>pin(sg,'S'+(i+1)+'_'+n,sx-.25+j*.25,1.3,2,n,j));lab(sg,'Sensor '+(i+1)+' – Zone '+'AB'[i],sx,2.0,2,.15);sensG.push(sg);
+ lab(g,'Zone '+'AB'[i],bx,.95,3.7,.22)});
+/* ---- Tubing ---- */
+const TUBE=[[[-.6,.65,2.25],[-.6,1.9,2.25],[-2.2,2.3,2.2],[-3.6,1.9,2.3],[-3.6,1.4,2.4]],[[.6,.65,2.25],[.6,2.1,2.25],[2.2,2.4,2.2],[3.8,1.9,2.7],[3.8,1.4,2.7]]].map(a=>new T.CatmullRomCurve3(a.map(p=>new T.Vector3(...p))));
+const tubeG=new T.Group(),wpts=[],spr=[];scene.add(tubeG);
+const pts=(n,c,s)=>{const gm=new T.BufferGeometry();gm.setAttribute('position',new T.BufferAttribute(new Float32Array(n*3),3));const p=new T.Points(gm,new T.PointsMaterial({color:c,size:s,transparent:true,depthTest:false}));p.frustumCulled=false;p.renderOrder=8;return p};
+const waterG=new T.Group();scene.add(waterG);
+TUBE.forEach((cu,i)=>{const m=new T.Mesh(new T.TubeGeometry(cu,48,.05,8),mat(0x4fc3f7,{transparent:true,opacity:.5}));tubeG.add(m);
+ const e=cu.getPoint(1);const h=new T.Mesh(new T.CylinderGeometry(.18,.05,.15,10),mat(0x90a4ae));h.position.copy(e);tubeG.add(h);
+ const a=pts(24,0x80d8ff,.1),b=pts(30,0x80d8ff,.08);waterG.add(a,b);wpts.push(a);spr.push(b)});
+/* ---- Wires ---- */
+const R=0xe53935,K=0x212121,Y=0xfdd835,G=0x43a047,O=0xfb8c00,PU=0x8e24aa;
+const NM={ARD:'Arduino ',REL:'Relay ',C1:'Relay CH1 ',C2:'Relay CH2 ',EXT:'Ext 5V ',P1:'Pump 1 ',P2:'Pump 2 ',S1:'Sensor 1 ',S2:'Sensor 2 ',D1:'Diode 1 ',D2:'Diode 2 '};
+const nm=k=>{const[a,b]=k.split('_');return NM[a]+({P:'(+)',N:'(-)'}[b]||b)};
+const CN={[R]:'Red',[K]:'Black',[Y]:'Yellow',[G]:'Green',[O]:'Orange',[PU]:'Purple'};
+const WD=[['S1_VCC','ARD_5V',R,.03,'Powers sensor 1 (5 V)',1,'s'],['S1_GND','ARD_GND',K,.03,'Sensor 1 ground',1,'s'],['S1_AO','ARD_A0',Y,.03,'Analog moisture signal, Zone A',1,'s'],
+['S2_VCC','ARD_5V',R,.03,'Powers sensor 2 (5 V)',1,'s'],['S2_GND','ARD_GND',K,.03,'Sensor 2 ground',1,'s'],['S2_AO','ARD_A1',G,.03,'Analog moisture signal, Zone B',1,'s'],
+['REL_VCC','ARD_5V',R,.03,'Relay coil / optocoupler logic power only – NOT the pump',2,'c'],['REL_GND','ARD_GND',K,.03,'Relay logic ground',2,'c'],
+['REL_IN1','ARD_D7',O,.03,'Control signal: Pump 1 / Zone A',2,'c'],['REL_IN2','ARD_D8',PU,.03,'Control signal: Pump 2 / Zone B',2,'c'],
+['EXT_P','C1_COM',R,.055,'Pump supply (+) to CH1 common',3,'p',1],['EXT_P','C2_COM',R,.055,'Pump supply (+) to CH2 common',3,'p',2],
+['C1_NO','P1_P',R,.055,'Switched (+) to Pump 1 when relay 1 closes',3,'p',1],['C2_NO','P2_P',R,.055,'Switched (+) to Pump 2 when relay 2 closes',3,'p',2],
+['P1_N','EXT_N',K,.055,'Pump 1 return to supply (-)',3,'p',1],['P2_N','EXT_N',K,.055,'Pump 2 return to supply (-)',3,'p',2],
+['EXT_N','ARD_GND',K,.04,'COMMON GROUND: ties supply (-), relay GND and Arduino GND together',4,'g'],
+['D1_K','P1_P',R,.02,'Flyback diode cathode (striped) to Pump 1 (+) – optional',5,'d'],['D1_A','P1_N',K,.02,'Flyback diode anode to Pump 1 (-) – optional',5,'d'],
+['D2_K','P2_P',R,.02,'Flyback diode cathode (striped) to Pump 2 (+) – optional',5,'d'],['D2_A','P2_N',K,.02,'Flyback diode anode to Pump 2 (-) – optional',5,'d']];
+const wireG=new T.Group(),hits=[],W=[];scene.add(wireG);
+WD.forEach((d,i)=>{const a=P[d[0]],b=P[d[1]],up=new T.Vector3(0,1,0);const lift=.5+a.distanceTo(b)*.12+(i%5)*.12;
+ const cu=new T.CatmullRomCurve3([a,a.clone().addScaledVector(up,.3),a.clone().lerp(b,.5).addScaledVector(up,lift),b.clone().addScaledVector(up,.3),b],false,'catmullrom',.4);
+ const m=new T.Mesh(new T.TubeGeometry(cu,40,d[3],6),mat(d[2],{transparent:true,emissive:0x000000}));m.castShadow=true;wireG.add(m);
+ const h=new T.Mesh(new T.TubeGeometry(cu,24,.09,4),new T.MeshBasicMaterial({visible:false}));wireG.add(h);
+ const fl=pts(6,0xfff176,.15);wireG.add(fl);
+ const w={id:i,from:d[0],to:d[1],col:d[2],purpose:d[4],step:d[5],type:d[6],pump:d[7]||0,cu,m,fl,rev:/VCC|_IN/.test(d[0]),gnd:/GND|EXT_N|_N$|_A$/.test(d[0]+d[1])};h.userData.w=w;hits.push(h);W.push(w)});
+const bh=new T.BoxHelper(new T.Object3D(),0xffeb3b);bh.visible=false;scene.add(bh);
+// exploded view
+const EX=[['ard',1.8,[-4.4,.2,-2]],['rel',2.8,[-.3,.2,-2]],['psu',1.8,[4.4,.2,-2]],['p0',2.6,[-.6,.3,2.4]],['p1',2.6,[.6,.3,2.4]],['s0',1.6,[-4.9,.3,2]],['s1',1.6,[4,.3,2]],['d0',1.4,[-.6,.1,3.8]],['d1',1.4,[.6,.1,3.8]]];
+const lead=new T.Group();scene.add(lead);lead.visible=false;
+EX.forEach(([n,o,c])=>{const gm=new T.BufferGeometry().setFromPoints([new T.Vector3(...c),new T.Vector3(c[0],c[1]+o,c[2])]);lead.add(new T.Line(gm,new T.LineBasicMaterial({color:0xffee58})))});
+/* ================= CAMERA (inline orbit) ================= */
+const cs={t:new T.Vector3(0,.4,.3),r:16,th:0,ph:1},cg={t:cs.t.clone(),r:16,th:0,ph:1};
+const PRE={Overview:[0,.4,.3,16,0,1],Electronics:[-.3,.4,-2,8,0,.85],'Zone A':[-4.4,.6,2.4,6.5,.45,1],'Zone B':[4.2,.6,2.4,6.5,-.45,1],Top:[0,0,.3,17,0,.02]};
+const goTo=n=>{const p=PRE[n];cg.t.set(p[0],p[1],p[2]);cg.r=p[3];cg.th=p[4];cg.ph=p[5]};
+const camEl=$('#cams');Object.keys(PRE).forEach(n=>{const b=document.createElement('button');b.className='b';b.textContent=n;b.onclick=()=>goTo(n);camEl.appendChild(b)});
+const ptr=new Map();let down=null,pd=0;
+function pan(dx,dy){const k=cg.r*.0016,s=Math.sin(cg.th),c=Math.cos(cg.th);cg.t.x+=-c*dx*k+s*dy*k;cg.t.z+=s*dx*k+c*dy*k}
+cv.addEventListener('contextmenu',e=>e.preventDefault());
+cv.addEventListener('pointerdown',e=>{cv.setPointerCapture(e.pointerId);ptr.set(e.pointerId,{x:e.clientX,y:e.clientY});down={x:e.clientX,y:e.clientY};if(ptr.size==2){const[a,b]=[...ptr.values()];pd=Math.hypot(a.x-b.x,a.y-b.y)}});
+cv.addEventListener('pointermove',e=>{const p=ptr.get(e.pointerId);
+ if(!p){if(e.pointerType=='mouse')pick(e);return}
+ const dx=e.clientX-p.x,dy=e.clientY-p.y;
+ if(ptr.size==1){if(e.buttons&2||e.shiftKey)pan(dx,dy);else{cg.th-=dx*.006;cg.ph=clamp(cg.ph-dy*.006,.02,1.5)}p.x=e.clientX;p.y=e.clientY}
+ else{const o=[...ptr.entries()].find(([id])=>id!=e.pointerId)[1];const d0=Math.hypot(p.x-o.x,p.y-o.y);p.x=e.clientX;p.y=e.clientY;const d1=Math.hypot(p.x-o.x,p.y-o.y);cg.r=clamp(cg.r*d0/Math.max(d1,1),3,30);pan(dx/2,dy/2)}});
+const up=e=>{if(ptr.size==1&&down&&Math.hypot(e.clientX-down.x,e.clientY-down.y)<6)pick(e);ptr.delete(e.pointerId)};
+cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',e=>ptr.delete(e.pointerId));
+cv.addEventListener('wheel',e=>{e.preventDefault();cg.r=clamp(cg.r*Math.exp(e.deltaY*.001),3,30)},{passive:false});
+/* ================= PICKING ================= */
+const ray=new T.Raycaster(),mv=new T.Vector2(),tip=$('#tip');let hov=null,sel=null;
+function showTip(e,h){tip.innerHTML=h;tip.style.display='block';tip.style.left=Math.min(e.clientX+12,innerWidth-270)+'px';tip.style.top=Math.max(8,Math.min(e.clientY+12,innerHeight-120))+'px'}
+function pick(e){const r=cv.getBoundingClientRect();mv.set((e.clientX-r.left)/r.width*2-1,-(e.clientY-r.top)/r.height*2+1);ray.setFromCamera(mv,cam);
+ const wv=L.wires&&!L.expl,hs=ray.intersectObjects([...Object.values(comp),...(wv?hits:[])],true);hov=null;bh.visible=false;tip.style.display='none';
+ for(const h of hs){let o=h.object;if(o.userData.w){hov=o.userData.w;showTip(e,'<b>'+nm(hov.from)+' → '+nm(hov.to)+'</b><br>'+CN[hov.col]+' wire – '+hov.purpose);return}
+  while(o&&!o.userData.info)o=o.parent;if(o){const i=o.userData.info;if(!L.expl){bh.setFromObject(o);bh.visible=true}showTip(e,'<b>'+i.t+'</b><br>'+i.d+'<br><i>'+i.c+'</i>');return}}}
+/* ================= SIMULATION ================= */
+const DRY=1000,WET=300,EVAP=.35,RISE=3,DRAIN=.006;
+let play=true,speed=1,acc=0,actLow=true,tank=1,sound=true,ph=3,pht=0,gs=0,tcount=0,AC=null,clickT=0;
+const L={wires:1,tubing:1,water:1,elec:1,gnd:0,labels:1,expl:0};
+function click(){clickT=1;if(!sound)return;try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();const o=AC.createOscillator(),g=AC.createGain();o.type='square';o.frequency.value=1400;g.gain.setValueAtTime(.08,AC.currentTime);g.gain.exponentialRampToValueAtTime(.001,AC.currentTime+.05);o.connect(g);g.connect(AC.destination);o.start();o.stop(AC.currentTime+.06)}catch(e){}}
+const ser=[];function say(s){ser.push(s);if(ser.length>80)ser.shift();const e=$('#ser');if(e){e.textContent=ser.join('\n');e.scrollTop=e.scrollHeight}}
+function step(){
+ Z.forEach(z=>{z.raw=clamp(Math.round(DRY+(WET-DRY)*z.m/100+Math.random()*4-2),0,1023);z.pct=clamp(Math.trunc((z.raw-DRY)*100/(WET-DRY)),0,100);
+  if(!z.pump&&z.pct<z.on){z.pump=true;ph=4;pht=2}if(z.pump&&z.pct>=z.off){z.pump=false;ph=6;pht=2}
+  z.pin=z.pump?0:1;const en=actLow?z.pin==0:z.pin==1;if(en!=z.en)click();z.en=en;z.run=en&&tank>.03});
+ Z.forEach(z=>{if(z.run){z.m=Math.min(100,z.m+RISE);tank=Math.max(0,tank-DRAIN)}z.m=Math.max(0,z.m-EVAP)});
+ say('Zone A: '+Z[0].pct+'% Pump '+(Z[0].pump?'ON':'OFF')+' | Zone B: '+Z[1].pct+'% Pump '+(Z[1].pump?'ON':'OFF'));
+ if(pht>0){pht--}else ph=Z.some(z=>z.pump)?5:3;}
+/* ================= UI ================= */
+const TABS=['Simulator','Wiring Guide','Connections','Arduino Code','Safety','About'],tabs=$('#tabs'),body=$('#body');
+const GST=['Off – show everything','1 · Sensors','2 · Relay control logic','3 · Pump power loop','4 · Common ground','5 · Flyback diodes (optional)','6 · Power on – full system'];
+const zcard=i=>`<div class="card"><h3><span>Zone ${'AB'[i]} <small style="color:var(--mu)">${['vegetables','cactus / succulents'][i]}</small></span><span class="bd" id="pb${i}">PUMP OFF</span></h3>
+<div class="bar"><i id="bar${i}"></i></div><div style="font-size:12px;margin:4px 0"><b id="m${i}"></b> moisture · raw <b id="raw${i}"></b> · Pin <b id="pin${i}"></b> · Relay <b id="rl${i}"></b></div>
+<label class="s">ON below<input type="range" min="0" max="100" id="on${i}"><b id="onv${i}"></b></label><label class="s">OFF at ≥<input type="range" min="0" max="100" id="off${i}"><b id="offv${i}"></b></label>
+<label class="s">Force moisture<input type="range" min="0" max="100" id="fm${i}"><b id="fmv${i}"></b></label>
+<div class="row"><button class="b" data-a="dry${i}">Make dry</button><button class="b" data-a="wet${i}">Water manually</button></div></div>`;
+const LN={wires:'Wires',tubing:'Tubing',water:'Water flow',elec:'Electric flow',gnd:'Common ground',labels:'Labels',expl:'Exploded view'};
+body.innerHTML=`<div class="tab" id="t0"><div class="row"><button class="b" id="pp">⏸ Pause</button><button class="b" id="rs">Reset</button>
+<button class="b on" data-sp="1">1×</button><button class="b" data-sp="5">5×</button><button class="b" data-sp="20">20×</button></div>
+<div class="row"><select id="lg"><option value="1">Relay logic: Active-LOW</option><option value="0">Relay logic: Active-HIGH</option></select><button class="b" id="snd">🔊 Sound on</button></div>
+<div class="row"><span>Tank: <b id="tk"></b></span><button class="b" id="rf">Refill tank</button></div><div class="wr" id="wn"></div>${zcard(0)}${zcard(1)}
+<div class="card"><b>Layers</b><div class="row">${Object.keys(L).map(k=>`<label><input type="checkbox" data-l="${k}" ${L[k]?'checked':''}> ${LN[k]}</label>`).join(' ')}</div></div>
+<b>Live Serial Monitor (9600 baud)</b><div id="ser"></div></div>
+<div class="tab" id="t1"><p>Step through the build. Only the wires for the chosen step stay bright.</p><div class="row">${GST.map((g,i)=>`<button class="b" data-g="${i}">${g}</button>`).join('')}</div>
+<div class="row"><button class="b" id="gp">◀ Previous</button><button class="b" id="gn">Next ▶</button></div><p id="gd"></p></div>
+<div class="tab" id="t2"><p style="color:var(--mu)">Tap a row to highlight that wire in 3D.</p><table><tr><th></th><th>From</th><th>To</th><th>Colour</th><th>Purpose</th></tr>${W.map(w=>`<tr class="w" data-w="${w.id}"><td><span class="dot" style="background:#${w.col.toString(16).padStart(6,'0')}"></span></td><td>${nm(w.from)}</td><td>${nm(w.to)}</td><td>${CN[w.col]}${w.pump||w.type=='g'?' (thick)':''}</td><td>${w.purpose}</td></tr>`).join('')}
+<tr><td></td><td>Relay CH1/CH2 NC</td><td>—</td><td>—</td><td>NC – unused (left unconnected)</td></tr></table></div>
+<div class="tab" id="t3"><div class="row"><button class="b" id="cp">Copy code</button></div><pre class="code" id="sk"></pre></div>
+<div class="tab" id="t4"><ol><li><b>Do not power the pump from the Arduino</b> – use the separate external 5 V supply.</li><li><b>Verify pump current</b> matches the relay contact rating.</li><li><b>Secure all wiring</b> to prevent shorts.</li><li>Never take pump power from the Arduino 5V pin.</li><li>Add <b>1N4007 flyback diodes</b> across each pump (cathode to +).</li><li>Keep electronics away from water; use a splash-safe enclosure.</li><li>Use insulation (heat-shrink, terminal covers) on every joint.</li><li>Share a common ground between Arduino, relay and external supply.</li></ol></div>
+<div class="tab" id="t5"><p><b>Problem:</b> manual watering is slow and inefficient; zones need different moisture; overwatering wastes water and harms plants.</p><p><b>Objective:</b> automate watering from real-time soil moisture, control two independent zones, save water, and use cheap beginner-friendly hardware.</p>
+<b>Working principle (live)</b><ol class="ps"><li id="ps1">Soil moisture sensor reads the zone</li><li id="ps2">Sensor sends data to Arduino UNO</li><li id="ps3">Arduino compares with the preset threshold</li><li id="ps4">If below threshold, Arduino activates the relay</li><li id="ps5">Relay switches ON the water pump</li><li id="ps6">At threshold, pump turns OFF automatically</li></ol>
+<svg viewBox="0 0 330 150" width="100%" font-size="9" font-family="sans-serif" fill="currentColor"><defs><marker id="ar" markerWidth="6" markerHeight="6" refX="5" refY="3" orient="auto"><path d="M0 0L6 3L0 6z" fill="currentColor"/></marker></defs>
+<g stroke="currentColor" fill="none" marker-end="url(#ar)"><path d="M52 40H66"/><path d="M116 40H130"/><path d="M180 40H194"/><path d="M244 40H258"/><path d="M155 100V62" stroke-dasharray="3"/><path d="M205 100V62"/></g>
+<g stroke="currentColor" fill="none"><rect x="4" y="25" width="48" height="30" rx="4"/><rect x="66" y="25" width="50" height="30" rx="4"/><rect x="130" y="25" width="50" height="30" rx="4"/><rect x="194" y="25" width="50" height="30" rx="4"/><rect x="258" y="25" width="68" height="30" rx="4"/><rect x="130" y="100" width="100" height="26" rx="4"/></g>
+<text x="28" y="43" text-anchor="middle">Sensor</text><text x="91" y="43" text-anchor="middle">Arduino</text><text x="155" y="43" text-anchor="middle">Relay</text><text x="219" y="43" text-anchor="middle">Pump</text><text x="292" y="43" text-anchor="middle">Garden line</text><text x="180" y="116" text-anchor="middle">External 5V supply</text>
+<path d="M91 55V140H330" stroke="#43a047" stroke-dasharray="4" fill="none"/><text x="250" y="137" fill="#43a047">COMMON GROUND</text></svg></div>`;
+TABS.forEach((t,i)=>{const b=document.createElement('button');b.textContent=t;b.onclick=()=>{tabs.querySelectorAll('button').forEach((x,j)=>x.classList.toggle('on',i==j));body.querySelectorAll('.tab').forEach((x,j)=>x.classList.toggle('on',i==j))};tabs.appendChild(b)});tabs.firstChild.click();
+$('#sk').textContent=SK;$('#hd').onclick=()=>$('#panel').classList.toggle('min');
+$('#cp').onclick=()=>{const f=()=>{const a=document.createElement('textarea');a.value=SK;document.body.appendChild(a);a.select();document.execCommand('copy');a.remove()};navigator.clipboard?navigator.clipboard.writeText(SK).catch(f):f();$('#cp').textContent='Copied ✓';setTimeout(()=>$('#cp').textContent='Copy code',1500)};
+$('#pp').onclick=()=>{play=!play;$('#pp').textContent=play?'⏸ Pause':'▶ Play'};
+$('#rs').onclick=()=>{Z.forEach(z=>{[z.on,z.off,z.m]=z.def;z.pump=z.en=z.run=false;z.pin=1});tank=1;ph=3;ser.length=0;say('Reset – pumps OFF, tank full')};
+body.querySelectorAll('[data-sp]').forEach(b=>b.onclick=()=>{speed=+b.dataset.sp;body.querySelectorAll('[data-sp]').forEach(x=>x.classList.toggle('on',x==b))});
+$('#lg').onchange=e=>{actLow=e.target.value=='1';say(actLow?'Relay module set to active-LOW (matches sketch)':'WARNING: module is active-HIGH but sketch assumes active-LOW – pumps run inverted!')};
+$('#snd').onclick=()=>{sound=!sound;$('#snd').textContent=sound?'🔊 Sound on':'🔇 Muted'};$('#rf').onclick=()=>tank=1;
+body.querySelectorAll('[data-l]').forEach(c=>c.onchange=()=>L[c.dataset.l]=c.checked?1:0);
+[0,1].forEach(i=>{['on','off','fm'].forEach(k=>$('#'+k+i).oninput=e=>{const v=+e.target.value,z=Z[i];if(k=='on')z.on=v;if(k=='off')z.off=v;if(k=='fm')z.m=v;if(z.off<z.on){if(k=='on')z.off=v;else z.on=v}});
+ body.querySelector(`[data-a=dry${i}]`).onclick=()=>Z[i].m=5;body.querySelector(`[data-a=wet${i}]`).onclick=()=>Z[i].m=Math.min(100,Z[i].m+20)});
+const GD=['Full wiring shown.','Sensor VCC→5V, GND→GND, AO→A0 / A1.','Relay VCC/GND from Arduino (logic only); IN1←D7, IN2←D8.','External 5V (+)→COM→NO→Pump (+); Pump (-)→External 5V (-). Pumps are NOT powered from the Arduino.','External 5V (-) joins Arduino GND so all grounds are common.','Optional 1N4007 across each pump, striped end to (+).','Everything connected – power on and watch the simulation.'];
+const setG=n=>{gs=clamp(n,0,6);sel=null;body.querySelectorAll('[data-g]').forEach(b=>b.classList.toggle('on',+b.dataset.g==gs));$('#gd').textContent=GD[gs]};
+body.querySelectorAll('[data-g]').forEach(b=>b.onclick=()=>setG(+b.dataset.g));$('#gp').onclick=()=>setG(gs-1);$('#gn').onclick=()=>setG(gs+1);setG(0);
+body.querySelectorAll('tr.w').forEach(r=>r.onclick=()=>{const w=W[+r.dataset.w];sel=sel==w?null:w;gs=0;body.querySelectorAll('tr.w').forEach(x=>x.classList.toggle('sel',sel&&x==r));goTo('Overview')});
+/* ================= FRAME LOOP ================= */
+const tmp=new T.Color(),sph=new T.Vector3();
+function styleWires(clk){W.forEach(w=>{let on=sel?w==sel:(gs&&gs<6?w.step==gs:true);const m=w.m.material;let op=on?1:.1;if(L.gnd&&!w.gnd&&!sel&&!gs)op=.25;m.opacity=op;
+ if(w==hov||w==sel)m.emissive.setHex(0x888888);else if(L.gnd&&w.gnd)m.emissive.setRGB(0,.35+.3*Math.sin(clk*4),.1);else m.emissive.setHex(0)})}
+function ui(){Z.forEach((z,i)=>{$('#m'+i).textContent=Math.round(z.m)+'%';$('#bar'+i).style.width=z.m+'%';$('#raw'+i).textContent=z.raw;$('#pin'+i).textContent=z.pin?'HIGH':'LOW';$('#rl'+i).textContent=z.en?'ON':'OFF';
+ const b=$('#pb'+i);b.textContent=z.run?'PUMP ON':z.en?'DRY RUN!':'PUMP OFF';b.classList.toggle('on',z.run);
+ [['on',z.on],['off',z.off],['fm',Math.round(z.m)]].forEach(([k,v])=>{const e=$('#'+k+i);if(document.activeElement!==e)e.value=v;$('#'+k+'v'+i).textContent=v+'%'})});
+ $('#tk').textContent=Math.round(tank*100)+'%';
+ $('#wn').textContent=(tank<=.03&&Z.some(z=>z.en)?'⚠ Tank empty – pumps dry-running! Refill now. ':'')+(!actLow?'⚠ Active-HIGH module with active-LOW sketch: pumps run inverted.':'');
+ for(let i=1;i<=6;i++)$('#ps'+i).classList.toggle('on',ph==i)}
+let last=performance.now(),clk=0,fr=0;
+function loop(now){requestAnimationFrame(loop);const dt=Math.min((now-last)/1000,.1);last=now;if(document.hidden)return;clk+=dt;
+ if(play){acc+=dt*speed;let n=0;while(acc>=1&&n++<20){acc-=1;step()}if(acc>=1)acc=0}
+ for(const k of['r','th','ph'])cs[k]+=(cg[k]-cs[k])*.14;cs.t.lerp(cg.t,.14);
+ cam.position.set(cs.t.x+cs.r*Math.sin(cs.ph)*Math.sin(cs.th),cs.t.y+cs.r*Math.cos(cs.ph),cs.t.z+cs.r*Math.sin(cs.ph)*Math.cos(cs.th));cam.lookAt(cs.t);
+ // visuals
+ Z.forEach((z,i)=>{soils[i].color.lerpColors(dryC,wetC,z.m/100);pm[i].material.emissive.setHex(z.run?0x00b8d4:0);
+  leds[i].material.emissive.setHex(z.en?0xff2020:0);const dr=clamp(((i?12:38)-z.m)/(i?12:38),0,1);
+  plants.forEach(p=>{if(p.z==i){p.p.rotation.z=dr*(i?.15:.7);p.p.scale.set(1,.8+.2*clamp(z.m/50,0,1),1)}});
+  const run=z.run&&L.water;wpts[i].visible=spr[i].visible=run;
+  if(run){const a=wpts[i].geometry.attributes.position,s=spr[i].geometry.attributes.position,e=TUBE[i].getPoint(1);
+   for(let j=0;j<24;j++){const v=TUBE[i].getPoint((clk*.8+j/24)%1);a.setXYZ(j,v.x,v.y,v.z)}a.needsUpdate=true;
+   for(let j=0;j<30;j++){const f=(clk*1.6+j/30)%1,an=j*2.4;s.setXYZ(j,e.x+Math.cos(an)*f*.6,e.y-.1-f*f*.8,e.z+Math.sin(an)*f*.6)}s.needsUpdate=true}});
+ clickT=Math.max(0,clickT-dt*5);relB.forEach(r=>r.scale.y=1+.12*clickT);
+ water.scale.y=Math.max(.02,tank);
+ // layers
+ wireG.visible=!!L.wires&&!L.expl;tubeG.visible=!!L.tubing&&!L.expl;waterG.visible=!L.expl;labs.forEach(s=>s.visible=!!L.labels);lead.visible=!!L.expl;
+ EX.forEach(([n,o])=>{const g=comp[n];g.position.y+=((L.expl?o:0)-g.position.y)*.12});if(L.expl)bh.visible=false;
+ styleWires(clk);
+ W.forEach(w=>{const act=w.type=='p'?Z[w.pump-1].run:w.type=='g'?Z.some(z=>z.run):w.type!='d';w.fl.visible=!!(L.elec&&play&&act&&wireG.visible);
+  if(w.fl.visible){const a=w.fl.geometry.attributes.position;for(let j=0;j<6;j++){let u=(clk*.5+j/6)%1;if(w.rev)u=1-u;const v=w.cu.getPoint(u);a.setXYZ(j,v.x,v.y,v.z)}a.needsUpdate=true}});
+ if(++fr%4==0)ui();
+ ren.render(scene,cam)}
+function resize(){const w=innerWidth,h=innerHeight;ren.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix();if(w<760)goTo('Overview'),cg.r=Math.max(cg.r,22)}
+addEventListener('resize',()=>{const w=innerWidth,h=innerHeight;ren.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix()});
+resize();goTo('Overview');if(innerWidth<760)cg.r=22;cs.r=cg.r;cs.t.copy(cg.t);ui();say('Smart Water Distribution System ready');
+$('#ld').remove();requestAnimationFrame(loop);
+</script></body></html>
